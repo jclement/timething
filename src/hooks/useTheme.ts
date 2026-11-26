@@ -1,6 +1,6 @@
 /**
  * useTheme — three-state theme cycle (system / light / dark) applied to
- * <html>. The FOUC script in index.html reads localStorage before React
+ * <html>. The FOUC script in public/theme-init.js reads localStorage before React
  * boots so the first paint already has the right class.
  */
 

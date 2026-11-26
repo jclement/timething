@@ -71,6 +71,9 @@ src/
     export.ts     — PDF export: server-first, print fallback
 
 e2e/dashboard.spec.ts   — Playwright smoke tests (desktop + iPhone)
+e2e/csp.prod.ts         — CSP check against the production build
+public/_headers         — Security headers incl. Content-Security-Policy
+public/theme-init.js    — Pre-paint theme bootstrap (external for the CSP)
 ```
 
 ## Key Design Decisions
@@ -108,16 +111,24 @@ e2e/dashboard.spec.ts   — Playwright smoke tests (desktop + iPhone)
    abbreviations and alt-spellings, then fall back to the IANA list
    for obscure matches.
 
-5. **Single settings blob.** All persistent state is one versioned JSON
+5. **Strict CSP, no inline code.** `public/_headers` allows only
+   same-origin scripts plus `'wasm-unsafe-eval'` (react-pdf's yoga
+   layout engine compiles WebAssembly), Google Fonts for styles and
+   fonts, and `data:` for yoga's fetch of its inline WASM. The header
+   file documents each directive. `upgrade-insecure-requests` is left
+   out on purpose: the site is HTTPS-only, and over plain-http preview
+   it silently breaks service worker registration.
+
+6. **Single settings blob.** All persistent state is one versioned JSON
    object. Migrations can bump the version key without scattering
    logic across multiple keys.
 
-6. **Two export paths, feature-detected.** The frontend calls
+7. **Two export paths, feature-detected.** The frontend calls
    `/api/pdf` optimistically; a 501 response means the Worker doesn't
    have the `BROWSER` binding, and the frontend silently falls back to
    `window.print()`. Users see one button regardless of plan.
 
-7. **Print styles are first-class.** Color-coding, row layout, and the
+8. **Print styles are first-class.** Color-coding, row layout, and the
    DST footnotes section all use `@media print` plus a print-only
    container. The server-rendered PDF uses the exact same CSS — it
    navigates to the SPA with `?print=1` and renders with Chromium.
@@ -146,8 +157,10 @@ interface ZoneConfig {
 ```
 
 The theme preference is kept in a separate key
-(`timething:theme`) so the FOUC-prevention script in `index.html` can
-read it without parsing the full settings blob.
+(`timething:theme`) so the FOUC-prevention script (`public/theme-init.js`,
+loaded as a blocking `<script src>` in `index.html`) can read it without
+parsing the full settings blob. It is a file rather than inline so the
+CSP needs no `'unsafe-inline'` or hash.
 
 ## Time Math
 
@@ -192,8 +205,18 @@ The core primitives live in [src/lib/time.ts](src/lib/time.ts):
   iPhone 14 profiles. Asserts the first render, adding a zone via
   search, and persistence across reload. Set `E2E_PORT` to run on a
   port other than 5173 when something else already holds it.
+- **CSP**: the `csp` Playwright project builds the app and serves it
+  with `vite preview` (workerd + static assets, so `public/_headers`
+  applies as in production) on `E2E_PORT + 1`. `e2e/csp.prod.ts`
+  walks fonts, theme, search, PDF export and the service worker, and
+  fails on any `securitypolicyviolation`. A feature that needs a new
+  source must add it to `_headers` with a reason.
 
 ## Known Limitations & Future Work
+
+- **TypeScript held at 6.0.** TypeScript 7 (the native compiler) is out,
+  but typescript-eslint supports only `<6.1` so far (canary too, as of
+  2026-11-26). Bump both together once it does.
 
 - **No drag to reorder.** Zones are added to the end; there's a
   `<GripVertical>` placeholder in `ZoneRow` for a future DnD hookup.

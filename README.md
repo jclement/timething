@@ -77,7 +77,7 @@ print dialog, which on every modern browser includes "Save as PDF".
 |---|---|
 | `mise run dev` | Vite + Worker dev server with HMR |
 | `mise run test` | Unit tests (Vitest) |
-| `mise run test:e2e` | Playwright smoke tests (`E2E_PORT=5199` to use another port) |
+| `mise run test:e2e` | Playwright smoke tests + production CSP check (`E2E_PORT=5199` to use another port; the CSP check uses the next one up) |
 | `mise run lint` | TypeScript + ESLint |
 | `mise run fmt` | Prettier formatting |
 | `mise run build` | Production bundle in `dist/` |

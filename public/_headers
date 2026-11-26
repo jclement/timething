@@ -1,8 +1,25 @@
 # Security headers for static assets served by Workers Static Assets.
 # The Worker's own /api/* responses set theirs in worker/index.ts.
-# No CSP yet: the PWA service worker and inline theme styles need a
-# careful policy, and a wrong one breaks the app silently.
+#
+# Content-Security-Policy, one directive per reason:
+#   script-src 'self'          — all JS is bundled; the theme bootstrap is
+#                                public/theme-init.js, not inline.
+#   'wasm-unsafe-eval'         — react-pdf's layout engine (yoga) compiles
+#                                inline WebAssembly. Allows WASM compile
+#                                only, not JS eval.
+#   connect-src data:          — yoga first fetch()es that WASM from a
+#                                data: URL. Can't reach the network.
+#   style-src / font-src       — Google Fonts stylesheet + font files.
+#   img-src data: blob:        — inline SVG/data icons; PDF blob previews.
+#   worker-src 'self'          — the PWA service worker.
+#   frame-ancestors 'none'     — no embedding (supersedes X-Frame-Options,
+#                                which stays for old browsers).
+# No upgrade-insecure-requests: the site is HTTPS-only and loads nothing
+# over http, and over plain-http preview it silently breaks the service
+# worker registration that e2e/csp.prod.ts checks.
+# e2e/csp.spec.ts fails on any violation, including during PDF export.
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
