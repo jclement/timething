@@ -207,3 +207,21 @@ test("validity bar references the user's chosen zone label", async ({ page }) =>
 
   await expect(page.getByText(/Franziska/).first()).toBeAttached();
 });
+
+test("export offers a click-to-download link after the PDF is built", async ({ page }) => {
+  await page.goto("/");
+  // The automatic download can be blocked by the browser; the notice's
+  // link is a direct user click and always works.
+  const first = page.waitForEvent("download", { timeout: 30_000 });
+  await page.getByRole("button", { name: /Export PDF/i }).click();
+  await first;
+
+  const link = page.getByRole("link", { name: /Download PDF/i });
+  await expect(link).toBeVisible();
+  const again = page.waitForEvent("download");
+  await link.click();
+  expect((await again).suggestedFilename()).toMatch(/^timething-.*\.pdf$/);
+
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(link).toHaveCount(0);
+});

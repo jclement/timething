@@ -25,7 +25,13 @@ import {
   zoneOffsetMinutes,
 } from "../lib/time";
 import type { Settings, ZoneConfig, WorkingHours } from "../lib/storage";
-import { firstCityForTz, humanizeIana, resolveZoneName, zoneAbbreviation } from "../lib/timezones";
+import {
+  distinctZoneNames,
+  firstCityForTz,
+  humanizeIana,
+  resolveZoneName,
+  zoneAbbreviation,
+} from "../lib/timezones";
 import { APP_VERSION } from "../lib/version";
 
 interface Props {
@@ -508,32 +514,23 @@ function formatCalendarDateInZone(instant: Date, tz: string): string {
 // ---------------------------------------------------------------------------
 
 function DstSection({ zones }: { zones: ZoneConfig[] }) {
-  const tzs: string[] = [];
-  const seen = new Set<string>();
-  for (const tz of zones.map((z) => z.tz)) {
-    if (seen.has(tz)) continue;
-    seen.add(tz);
-    tzs.push(tz);
-  }
-
   return (
     <View style={styles.dstSection} wrap={false}>
       <Text style={styles.dstHeading}>Daylight saving time — next transitions</Text>
-      {tzs.map((tz) => {
-        const city = firstCityForTz(tz);
-        const display = city?.name ?? humanizeIana(tz);
+      {distinctZoneNames(zones).map(({ tz, name, country }) => {
         const now = new Date();
         const abbr = zoneAbbreviation(tz, now);
         const t = nextDstTransition(tz);
         return (
           <View key={tz} style={styles.dstRow}>
             <Text style={styles.dstLabel}>
-              {display}
-              {city?.country ? `, ${city.country}` : ""} · {abbr}
+              {name}
+              {country ? `, ${country}` : ""} · {abbr}
             </Text>
+            {/* "to", not "→": the built-in PDF fonts have no arrow glyph. */}
             <Text style={[styles.dstValue, styles.dstMono]}>
               {t
-                ? `${t.deltaMinutes > 0 ? "Spring forward" : "Fall back"} ${t.after.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} → ${t.abbreviationAfter || formatOffset(t.offsetAfter)}`
+                ? `${t.deltaMinutes > 0 ? "Spring forward" : "Fall back"} ${t.after.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} to ${t.abbreviationAfter || formatOffset(t.offsetAfter)}`
                 : `No DST — fixed at ${formatOffset(zoneOffsetMinutes(now, tz))}`}
             </Text>
           </View>

@@ -3,7 +3,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { humanizeIana, resolveZoneName, searchZones, zoneAbbreviation } from "./timezones";
+import {
+  distinctZoneNames,
+  humanizeIana,
+  resolveZoneName,
+  searchZones,
+  zoneAbbreviation,
+} from "./timezones";
 
 describe("searchZones", () => {
   it("finds Houston by city name", () => {
@@ -127,5 +133,24 @@ describe("resolveZoneName", () => {
 
   it("falls back to a humanized IANA for unknown zones", () => {
     expect(resolveZoneName({ tz: "Antarctica/Troll" })).toBe("Troll · Antarctica");
+  });
+});
+
+describe("distinctZoneNames", () => {
+  it("names each zone like its row, not the zone's first catalog city", () => {
+    // America/Chicago's first catalog city is Chicago; the row says Houston.
+    expect(distinctZoneNames([{ tz: "America/Chicago", label: "Houston" }])).toEqual([
+      { tz: "America/Chicago", name: "Houston", country: "United States" },
+    ]);
+  });
+
+  it("keeps one entry per zone, named after the first row in that zone", () => {
+    const out = distinctZoneNames([
+      { tz: "America/Edmonton", label: "Jeff" },
+      { tz: "America/Edmonton", label: "Calgary office" },
+      { tz: "Asia/Riyadh" },
+    ]);
+    expect(out.map((z) => z.name)).toEqual(["Jeff", "Riyadh"]);
+    expect(out[0].country).toBe("Canada");
   });
 });

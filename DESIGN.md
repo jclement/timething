@@ -125,8 +125,13 @@ public/theme-init.js    — Pre-paint theme bootstrap (external for the CSP)
 
 7. **Two export paths, feature-detected.** The frontend calls
    `/api/pdf` optimistically; a 501 response means the Worker doesn't
-   have the `BROWSER` binding, and the frontend silently falls back to
-   `window.print()`. Users see one button regardless of plan.
+   have the `BROWSER` binding, and the frontend falls back to a vector
+   PDF built in the browser with `@react-pdf/renderer` (lazy-loaded).
+   Users see one button regardless of plan. The download starts after
+   an async render, outside the user's click, so Chrome drops it
+   silently when the site's automatic-downloads permission is blocked;
+   the "PDF ready" notice therefore always offers a direct download
+   link as well.
 
 8. **Print styles are first-class.** Color-coding, row layout, and the
    DST footnotes section all use `@media print` plus a print-only

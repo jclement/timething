@@ -8,7 +8,7 @@
 
 import { useMemo } from "react";
 import { formatOffset, nextDstTransition, zoneOffsetMinutes } from "../lib/time";
-import { firstCityForTz, humanizeIana, zoneAbbreviation } from "../lib/timezones";
+import { distinctZoneNames, zoneAbbreviation } from "../lib/timezones";
 import type { ZoneConfig } from "../lib/storage";
 
 interface Props {
@@ -17,25 +17,17 @@ interface Props {
 
 export function DstFootnotes({ zones }: Props) {
   const entries = useMemo(() => {
-    const seen = new Set<string>();
-    return zones
-      .map((z) => z.tz)
-      .filter((tz) => (seen.has(tz) ? false : (seen.add(tz), true)))
-      .map((tz) => {
-        const transition = nextDstTransition(tz);
-        const now = new Date();
-        const currentAbbr = zoneAbbreviation(tz, now);
-        const currentOffset = zoneOffsetMinutes(now, tz);
-        const city = firstCityForTz(tz);
-        return {
-          tz,
-          display: city?.name ?? humanizeIana(tz),
-          country: city?.country,
-          currentAbbr,
-          currentOffset,
-          transition,
-        };
-      });
+    return distinctZoneNames(zones).map(({ tz, name, country }) => {
+      const now = new Date();
+      return {
+        tz,
+        display: name,
+        country,
+        currentAbbr: zoneAbbreviation(tz, now),
+        currentOffset: zoneOffsetMinutes(now, tz),
+        transition: nextDstTransition(tz),
+      };
+    });
   }, [zones]);
 
   return (

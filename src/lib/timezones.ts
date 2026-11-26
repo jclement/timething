@@ -1406,6 +1406,29 @@ export function browserTimezone(): string {
   }
 }
 
+/**
+ * One entry per distinct IANA zone, named the way the zone's first row is
+ * named (its label, else first curated city, else the IANA segment), for
+ * the DST footnotes on screen and in the PDF. Naming from the catalog
+ * alone would call a "Houston" row "Chicago", the first America/Chicago
+ * city. The country comes from the catalog city with that name, if any,
+ * else the zone's first city.
+ */
+export function distinctZoneNames(
+  zones: { tz: string; label?: string }[],
+): { tz: string; name: string; country?: string }[] {
+  const seen = new Set<string>();
+  const out: { tz: string; name: string; country?: string }[] = [];
+  for (const zone of zones) {
+    if (seen.has(zone.tz)) continue;
+    seen.add(zone.tz);
+    const name = resolveZoneName(zone);
+    const city = CITIES.find((c) => c.tz === zone.tz && c.name === name) ?? firstCityForTz(zone.tz);
+    out.push({ tz: zone.tz, name, country: city?.country });
+  }
+  return out;
+}
+
 /** First curated city for a given tz, used when we want a nicer label than the IANA name. */
 export function firstCityForTz(tz: string): City | undefined {
   return CITIES.find((c) => c.tz === tz);

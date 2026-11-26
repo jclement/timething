@@ -20,36 +20,51 @@ interface ExportArgs {
   origin?: string;
 }
 
-export async function exportPdf(args: ExportArgs): Promise<void> {
+/**
+ * A generated PDF, still held in memory as a blob URL. Returned so the UI
+ * can offer a click-to-download link: the automatic download starts after
+ * an async render, outside the user's click, and Chrome silently drops it
+ * when the site's "automatic downloads" permission is blocked. The caller
+ * owns `url` and must revoke it with URL.revokeObjectURL when done.
+ */
+export interface PdfFile {
+  url: string;
+  filename: string;
+}
+
+/**
+ * Build the PDF (server first, then client), start a download, and return
+ * the file for a fallback link. Null when the page is reloading to pick
+ * up a newer deploy instead.
+ */
+export async function exportPdf(args: ExportArgs): Promise<PdfFile | null> {
   const withOrigin: ExportArgs = {
     ...args,
     origin: args.origin ?? window.location.host,
   };
   try {
-    const ok = await tryServerPdf(withOrigin);
-    if (ok) return;
+    const file = await tryServerPdf(withOrigin);
+    if (file) return file;
   } catch {
     // Ignore network failures and fall back to the client PDF.
   }
-  await clientPdf(withOrigin);
+  return clientPdf(withOrigin);
 }
 
-async function tryServerPdf(args: ExportArgs): Promise<boolean> {
+async function tryServerPdf(args: ExportArgs): Promise<PdfFile | null> {
   const res = await fetch("/api/pdf", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
 
-  if (res.status === 501) return false; // binding not present
-  if (!res.ok) return false;
+  if (res.status === 501) return null; // binding not present
+  if (!res.ok) return null;
 
-  const blob = await res.blob();
-  downloadBlob(blob, filename());
-  return true;
+  return downloadBlob(await res.blob(), filename());
 }
 
-async function clientPdf(args: ExportArgs): Promise<void> {
+async function clientPdf(args: ExportArgs): Promise<PdfFile | null> {
   // Lazy-loaded — @react-pdf/renderer is ~500kb gzipped. We don't want
   // to pay that cost until the user actually clicks Export.
   let pdf: typeof import("@react-pdf/renderer").pdf;
@@ -64,12 +79,12 @@ async function clientPdf(args: ExportArgs): Promise<void> {
       // The chunk was almost certainly replaced by a newer deploy since
       // this page loaded. Reload to pick up the fresh manifest.
       window.location.reload();
-      return;
+      return null;
     }
     throw err;
   }
   const blob = await pdf(<TimethingPdf {...args} />).toBlob();
-  downloadBlob(blob, filename());
+  return downloadBlob(blob, filename());
 }
 
 function isChunkLoadError(err: unknown): boolean {
@@ -84,7 +99,8 @@ function isChunkLoadError(err: unknown): boolean {
   );
 }
 
-function downloadBlob(blob: Blob, name: string): void {
+/** Start a download of `blob` and return it for the fallback link. */
+function downloadBlob(blob: Blob, name: string): PdfFile {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -92,7 +108,7 @@ function downloadBlob(blob: Blob, name: string): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  return { url, filename: name };
 }
 
 function filename(): string {

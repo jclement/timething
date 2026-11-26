@@ -28,8 +28,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Clock, Pencil, Printer, Save } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Clock, Download, Pencil, Printer, Save, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { DstFootnotes } from "./DstFootnotes";
 import { MobileGrid } from "./MobileGrid";
 import { PageTitle } from "./PageTitle";
@@ -43,7 +43,7 @@ import { useSettings } from "../hooks/useSettings";
 import { computeOverlapHours, formatLongDate, todayInZone } from "../lib/time";
 import { DEFAULT_WORKING_HOURS, makeZone } from "../lib/storage";
 import { firstCityForTz, humanizeIana, resolveZoneName } from "../lib/timezones";
-import { exportPdf } from "../lib/export";
+import { exportPdf, type PdfFile } from "../lib/export";
 
 // Range presets users cycle through. "Full day" is 0-24, "Waking" is
 // 6-24 (a typical person's actionable window), "Work" is 7-19.
@@ -144,10 +144,18 @@ export function Dashboard() {
 
   // ---- Export --------------------------------------------------------------
 
+  // The last exported PDF, kept for the "Download PDF" fallback link.
+  const [pdfFile, setPdfFile] = useState<PdfFile | null>(null);
+  // Free the blob when it's replaced, dismissed, or the page unmounts.
+  useEffect(() => {
+    if (!pdfFile) return;
+    return () => URL.revokeObjectURL(pdfFile.url);
+  }, [pdfFile]);
+
   const handleExport = async () => {
     setExporting(true);
     try {
-      await exportPdf({ settings, referenceDate, range });
+      setPdfFile(await exportPdf({ settings, referenceDate, range }));
     } finally {
       setExporting(false);
     }
@@ -231,6 +239,7 @@ export function Dashboard() {
         />
       </TopBar>
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-3">
+        {pdfFile && <PdfReadyNotice file={pdfFile} onDismiss={() => setPdfFile(null)} />}
         <h1 className="sr-only">
           timething — {settings.title?.trim() || derivedTitle || "time-zone dashboard"}
         </h1>
@@ -434,6 +443,38 @@ function Toolbar({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Shown after an export. The automatic download can be silently blocked
+ * by Chrome (see PdfFile in lib/export.tsx); this link is a direct user
+ * click, which Chrome always allows.
+ */
+function PdfReadyNotice({ file, onDismiss }: { file: PdfFile; onDismiss: () => void }) {
+  return (
+    <div
+      role="status"
+      className="no-print flex items-center gap-3 px-3 py-2 text-xs rounded-md border border-app bg-surface text-subtle"
+    >
+      <span className="flex-1">PDF ready. If it didn&apos;t download, use the link.</span>
+      <a
+        href={file.url}
+        download={file.filename}
+        className="inline-flex items-center gap-1.5 font-medium text-[var(--color-primary)] hover:underline"
+      >
+        <Download className="w-3.5 h-3.5" />
+        Download PDF
+      </a>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="p-1 rounded hover:bg-hover"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
     </div>
   );
 }
