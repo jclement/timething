@@ -12,7 +12,7 @@
  * covering common abbreviations (CST, GMT) and alternate spellings.
  */
 
-import { formatOffset, zoneOffsetMinutes } from "./time";
+import { formatOffset, namedAbbreviation, zoneOffsetMinutes } from "./time";
 
 export interface City {
   /** Display name — usually the city. */
@@ -34,7 +34,7 @@ export interface SearchHit {
   id: string;
   /** Primary display label, e.g. "Calgary, Canada". */
   label: string;
-  /** Secondary line: "America/Edmonton · MDT / MST". */
+  /** Secondary line: "America/Edmonton · UTC-6 (ABT)". */
   sublabel: string;
   /** IANA zone to use when this hit is selected. */
   tz: string;
@@ -206,7 +206,9 @@ export const CITIES: City[] = [
     country: "Canada",
     countryCode: "CA",
     tz: "America/Edmonton",
-    aliases: ["Alberta", "MST", "MDT"],
+    // MST/MDT kept so old habits still find it; ABT is the official name
+    // for Alberta's permanent UTC-6 from 2026-11-01.
+    aliases: ["Alberta", "ABT", "Alberta Time", "MST", "MDT"],
     population: 1.3,
   },
   {
@@ -214,7 +216,9 @@ export const CITIES: City[] = [
     country: "Canada",
     countryCode: "CA",
     tz: "America/Edmonton",
-    aliases: ["Alberta", "MST", "MDT"],
+    // MST/MDT kept so old habits still find it; ABT is the official name
+    // for Alberta's permanent UTC-6 from 2026-11-01.
+    aliases: ["Alberta", "ABT", "Alberta Time", "MST", "MDT"],
     population: 1.0,
   },
   {
@@ -1368,7 +1372,7 @@ function getAllIanaZones(): string[] {
 // ---------------------------------------------------------------------------
 
 /**
- * Build a short subtitle line for a zone, like "America/Edmonton · MDT".
+ * Build a short subtitle line for a zone, like "America/Edmonton · UTC-6 (ABT)".
  * The abbreviation comes from Intl and so reflects the current moment's
  * DST state, which is the most useful thing to show in a picker.
  */
@@ -1391,24 +1395,6 @@ export function zoneAbbreviation(tz: string, at: Date = new Date()): string {
   const offset = formatOffset(zoneOffsetMinutes(at, tz));
   const named = namedAbbreviation(tz, at);
   return named ? `${offset} (${named})` : offset;
-}
-
-/**
- * Ask Intl for the zone's short-name ("EDT", "CEST"). Returns null
- * when Intl only produces the generic `GMT±N` fallback (e.g., for
- * Asia/Kolkata in Chrome).
- */
-function namedAbbreviation(tz: string, at: Date): string | null {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz,
-      timeZoneName: "short",
-    }).formatToParts(at);
-    const raw = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
-    return /^[A-Z]{2,6}$/.test(raw) ? raw : null;
-  } catch {
-    return null;
-  }
 }
 
 /** The browser's detected IANA zone, or UTC as a fallback. */

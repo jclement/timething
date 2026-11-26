@@ -15,7 +15,13 @@
  * From that we compute the UTC instant of "referenceDate @ hour:00 in
  * homeTz" and project it into any other zone to get the local wall-clock
  * time for comparison.
+ *
+ * Every Intl call that takes a zone goes through `effectiveTz` (see
+ * tzfixes.ts), so rule changes newer than the browser's tz data, such as
+ * Alberta's permanent UTC-6 from 2026-11-01, still come out right.
  */
+
+import { abbreviationOverride, effectiveTz } from "./tzfixes";
 
 export interface CellInstant {
   /** Absolute moment in time. */
@@ -79,7 +85,7 @@ export function cellInZone(instant: Date, tz: string): CellInstant {
 
 /**
  * Offset of `tz` relative to UTC, in minutes, at `instant`.
- * Positive east of UTC. E.g. Calgary in winter = -420 (UTC-7).
+ * Positive east of UTC. E.g. New York in winter = -300 (UTC-5).
  */
 export function zoneOffsetMinutes(instant: Date, tz: string): number {
   const local = wallClockParts(instant, tz);
@@ -105,10 +111,11 @@ interface WallClockParts {
 
 const _partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
 function wallClockParts(instant: Date, tz: string): WallClockParts {
-  let fmt = _partsFormatterCache.get(tz);
+  const zone = effectiveTz(tz, instant);
+  let fmt = _partsFormatterCache.get(zone);
   if (!fmt) {
     fmt = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz,
+      timeZone: zone,
       hourCycle: "h23",
       year: "numeric",
       month: "2-digit",
@@ -117,7 +124,7 @@ function wallClockParts(instant: Date, tz: string): WallClockParts {
       minute: "2-digit",
       second: "2-digit",
     });
-    _partsFormatterCache.set(tz, fmt);
+    _partsFormatterCache.set(zone, fmt);
   }
   const parts = fmt.formatToParts(instant);
   const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
@@ -314,20 +321,32 @@ export function latestPreviousTransitionAcross(
 
 function abbreviationAt(tz: string, at: Date): string {
   // Mirror zoneAbbreviation in timezones.ts: UTC offset always, with
-  // a named short-name appended in parens when Intl knows one. Keeps
+  // a named short-name appended in parens when there is one. Keeps
   // the DST footnotes, ValidityBar, and zone labels in lock step.
   const offset = formatOffset(zoneOffsetMinutes(at, tz));
+  const named = namedAbbreviation(tz, at);
+  return named ? `${offset} (${named})` : offset;
+}
+
+/**
+ * The zone's short name at `at` ("EDT", "CEST", "ABT"), or null when
+ * Intl only has its generic `GMT±N` fallback (e.g. Asia/Kolkata in
+ * Chrome). A fix in tzfixes.ts wins over Intl, whose names can lag a
+ * rule change.
+ */
+export function namedAbbreviation(tz: string, at: Date): string | null {
+  const override = abbreviationOverride(tz, at);
+  if (override) return override;
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz,
+      timeZone: effectiveTz(tz, at),
       timeZoneName: "short",
     }).formatToParts(at);
     const raw = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
-    if (/^[A-Z]{2,6}$/.test(raw)) return `${offset} (${raw})`;
+    return /^[A-Z]{2,6}$/.test(raw) ? raw : null;
   } catch {
-    // ignore
+    return null;
   }
-  return offset;
 }
 
 // ---------------------------------------------------------------------------
@@ -347,7 +366,10 @@ export function formatLongDate(isoDate: string): string {
 
 /** "Sat" — short weekday for the reference date in the given zone. */
 export function weekdayShort(instant: Date, tz: string): string {
-  return new Intl.DateTimeFormat(undefined, { timeZone: tz, weekday: "short" }).format(instant);
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone: effectiveTz(tz, instant),
+    weekday: "short",
+  }).format(instant);
 }
 
 /**
@@ -410,10 +432,7 @@ export function computeOverlapHours(
 }
 
 /** Shared helper — also used inside zone rows to avoid divergence. */
-export function isWithinWorkingHours(
-  hour: number,
-  wh: { start: number; end: number },
-): boolean {
+export function isWithinWorkingHours(hour: number, wh: { start: number; end: number }): boolean {
   if (wh.start <= wh.end) return hour >= wh.start && hour < wh.end;
   // Wraparound (e.g., 22-6). Treat as "hour >= start OR hour < end".
   return hour >= wh.start || hour < wh.end;

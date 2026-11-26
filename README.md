@@ -23,6 +23,9 @@ No auth, no database — your zone list is in `localStorage`.
   Change it anytime by clicking the home icon on a zone.
 - **Reference date** — pick any calendar day; the grid recomputes with the
   correct DST offset for every zone on that date.
+- **Current rules even on old browsers** — Alberta's switch to permanent
+  UTC-6 ("Alberta Time", ABT) on 2026-11-01 is shown correctly even when
+  the browser's own time-zone data predates it.
 - **Working-hours highlighting** — default 8–16, overrideable per zone.
 - **Day-boundary indicators** — cells that fall on a different date show
   `+1d` / `-1d` chips and a heavier vertical divider.
@@ -74,7 +77,7 @@ print dialog, which on every modern browser includes "Save as PDF".
 |---|---|
 | `mise run dev` | Vite + Worker dev server with HMR |
 | `mise run test` | Unit tests (Vitest) |
-| `mise run test:e2e` | Playwright smoke tests |
+| `mise run test:e2e` | Playwright smoke tests (`E2E_PORT=5199` to use another port) |
 | `mise run lint` | TypeScript + ESLint |
 | `mise run fmt` | Prettier formatting |
 | `mise run build` | Production bundle in `dist/` |

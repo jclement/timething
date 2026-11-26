@@ -65,6 +65,7 @@ src/
   lib/
     timezones.ts  — Curated city catalog + IANA fallback + ranked search
     time.ts       — Offset math, instant↔wall-clock, DST transition finder
+    tzfixes.ts    — Corrections for tz rule changes newer than the browser
     storage.ts    — localStorage JSON blob (versioned at v1)
     taglines.ts   — Header tagline pool
     export.ts     — PDF export: server-first, print fallback
@@ -89,6 +90,17 @@ e2e/dashboard.spec.ts   — Playwright smoke tests (desktop + iPhone)
    and name lookups. `Intl.supportedValuesOf("timeZone")` gives the
    full IANA list for free. This saves ~100kb of bundle and keeps the
    tzdata fresh with the browser.
+
+   The cost is that a browser's tz data can lag a government's change
+   by months, and CLDR's zone names can lag even longer. `tzfixes.ts`
+   covers that gap: for each recent change it probes whether the
+   runtime knows it, and if not, routes Intl calls for instants after
+   the change to a proxy zone with matching rules. It also overrides
+   the short name. Today it holds one entry: Alberta's permanent UTC-6
+   ("Alberta Time", ABT) from 2026-11-01 02:00 MDT, proxied through
+   `America/Regina`. Every Intl call in `time.ts` goes through
+   `effectiveTz()`; new code that formats in a zone must too. Drop an
+   entry once supported browsers ship tzdata and CLDR names with it.
 
 4. **Ranked search over a curated city list.** Raw IANA names like
    `America/Argentina/Buenos_Aires` are awful to search. We maintain a
@@ -173,9 +185,13 @@ The core primitives live in [src/lib/time.ts](src/lib/time.ts):
 - **Unit**: `src/lib/time.test.ts` covers the DST-sensitive math with
   hard-coded dates (winter vs summer LA, Riyadh in July, Kolkata's
   :30 offset). `src/lib/timezones.test.ts` covers search ranking.
+  `src/lib/tzfixes.test.ts` runs the Alberta cases twice: with the
+  runtime's own tz data, and with stale data forced via
+  `setTzDataStaleForTesting`.
 - **E2E**: `e2e/dashboard.spec.ts` runs under desktop Chrome and
   iPhone 14 profiles. Asserts the first render, adding a zone via
-  search, and persistence across reload.
+  search, and persistence across reload. Set `E2E_PORT` to run on a
+  port other than 5173 when something else already holds it.
 
 ## Known Limitations & Future Work
 
