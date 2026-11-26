@@ -26,13 +26,16 @@ export function PageTitle({ override, derived, onChange }: Props) {
   const display = override || derived;
 
   useEffect(() => {
-    if (!editing) setDraft(override ?? "");
-  }, [override, editing]);
-  useEffect(() => {
     if (!editing) return;
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [editing]);
+
+  // Seed the draft from the current override each time editing starts.
+  const startEditing = () => {
+    setDraft(override ?? "");
+    setEditing(true);
+  };
 
   const commit = () => {
     // Empty string → clear override so the derived default takes over.
@@ -62,8 +65,8 @@ export function PageTitle({ override, derived, onChange }: Props) {
   ) : (
     <button
       type="button"
-      onClick={() => setEditing(true)}
-      onDoubleClick={() => setEditing(true)}
+      onClick={startEditing}
+      onDoubleClick={startEditing}
       title="Click to rename"
       className="min-w-0 max-w-[50vw] truncate text-sm font-medium text-subtle hover:text-body hover:underline decoration-dotted"
     >

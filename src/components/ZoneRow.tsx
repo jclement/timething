@@ -132,10 +132,6 @@ function ZoneLabel({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!renaming) setDraft(display);
-  }, [display, renaming]);
-
-  useEffect(() => {
     if (!renaming) return;
     // focus + select so keyboard users land in the input and overwriting
     // is one keystroke.

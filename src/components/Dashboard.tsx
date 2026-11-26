@@ -29,7 +29,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Clock, Pencil, Printer, Save } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DstFootnotes } from "./DstFootnotes";
 import { MobileGrid } from "./MobileGrid";
 import { PageTitle } from "./PageTitle";
@@ -67,10 +67,14 @@ export function Dashboard() {
   const range = RANGE_PRESETS.find((r) => r.key === rangeKey)!.range;
 
   // When the primary (first) zone changes, re-anchor the reference date
-  // to today in that zone so the grid stays sane.
-  useEffect(() => {
+  // to today in that zone so the grid stays sane. Done during render
+  // (React's "adjust state when a prop changes" pattern) rather than in
+  // an effect, which would paint one frame with the stale date first.
+  const [anchorTz, setAnchorTz] = useState(primaryTz);
+  if (anchorTz !== primaryTz) {
+    setAnchorTz(primaryTz);
     setReferenceDate(todayInZone(primaryTz));
-  }, [primaryTz]);
+  }
 
   // Derived page title — comma-joined zone names. Used when the user
   // hasn't overridden `settings.title`.
@@ -313,6 +317,8 @@ export function Dashboard() {
 
       {editingZone && (
         <ZoneEditor
+          // Keyed so switching zones remounts the editor with fresh drafts.
+          key={editingId}
           open={true}
           zone={editingZone}
           canRemove={settings.zones.length > 1}

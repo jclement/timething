@@ -14,7 +14,7 @@
 
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Clock, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { WorkingHours, ZoneConfig } from "../lib/storage";
 import { firstCityForTz, humanizeIana, type SearchHit } from "../lib/timezones";
 import { ZoneSearch } from "./ZoneSearch";
@@ -42,15 +42,6 @@ export function ZoneEditor({ open, zone, canRemove, onSave, onCancel, onRemove }
   const [label, setLabel] = useState(zone.label ?? "");
   const [wh, setWh] = useState<WorkingHours>(zone.workingHours);
   const firstFieldRef = useRef<HTMLInputElement>(null);
-
-  // Re-seed the draft when the modal opens for a different zone.
-  useEffect(() => {
-    if (!open) return;
-    setTz(zone.tz);
-    setTzDisplay(displayFor(zone.tz));
-    setLabel(zone.label ?? "");
-    setWh(zone.workingHours);
-  }, [open, zone]);
 
   const handleSave = () => {
     onSave({ tz, label: label.trim(), workingHours: wh });
@@ -215,9 +206,13 @@ function HourInput({
   // (which makes a transient "23" flash when the user types "99").
   // Commit + clamp on blur.
   const [draft, setDraft] = useState(String(value));
-  useEffect(() => {
+  // Re-sync the draft when the parent's value changes (adjusted during
+  // render rather than in an effect, per React's guidance).
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (value !== syncedValue) {
+    setSyncedValue(value);
     setDraft(String(value));
-  }, [value]);
+  }
 
   const commit = () => {
     const n = Number(draft);

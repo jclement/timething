@@ -85,5 +85,11 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+    // @react-pdf/renderer is ~1.25 MB minified, but it is its own lazy
+    // chunk loaded only when someone clicks Export (see lib/export.tsx),
+    // so it never weighs on first paint. The limit applies to every
+    // chunk, so it sits just above react-pdf: if that chunk grows, or
+    // the main bundle ever gets near it, the warning comes back.
+    chunkSizeWarningLimit: 1300,
   },
 });

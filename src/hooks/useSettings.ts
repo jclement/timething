@@ -18,7 +18,7 @@
  *     persisted. The Dashboard uses this to show the Save banner.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { loadSettings, saveSettings, type Settings } from "../lib/storage";
 import { decodeHashToSettings, encodeSettingsToHash, settingsEqual } from "../lib/urlState";
 
@@ -28,15 +28,14 @@ export function useSettings() {
   // zone — calling it twice would make `settings` and `persisted`
   // structurally different on a clean install and spuriously trip
   // `needsSave`.
-  const initial = useRef<{ stored: Settings; live: Settings }>(undefined as never);
-  if (!initial.current) {
+  const [initial] = useState(() => {
     const stored = loadSettings();
     const fromUrl = decodeHashToSettings(window.location.hash);
-    initial.current = { stored, live: fromUrl ?? stored };
-  }
+    return { stored, live: fromUrl ?? stored };
+  });
 
-  const [persisted, setPersisted] = useState<Settings>(initial.current.stored);
-  const [settings, setSettings] = useState<Settings>(initial.current.live);
+  const [persisted, setPersisted] = useState<Settings>(initial.stored);
+  const [settings, setSettings] = useState<Settings>(initial.live);
 
   // Mirror current state into the URL hash every time it changes.
   useEffect(() => {
