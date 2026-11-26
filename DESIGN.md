@@ -8,11 +8,9 @@ other zones via a typeahead search, and sees a color-coded grid that
 highlights when working-hours overlap. A reference date anchors the grid
 so daylight-saving transitions don't silently misrepresent the overlap.
 
-The UI is client-only: all settings live in `localStorage`. A Cloudflare
-Worker hosts the SPA and exposes one optional API endpoint — `/api/pdf`
-— for server-rendered PDFs via Browser Rendering. The Worker path is
-feature-detected at runtime so the app works identically on the free
-plan (using `window.print()`) and the paid plan (real PDFs).
+The UI is client-only: all settings live in `localStorage`, and PDF
+export renders in the browser. A Cloudflare Worker hosts the SPA plus a
+health endpoint; nothing the user enters is sent to it.
 
 ## Architecture
 
@@ -23,13 +21,9 @@ plan (using `window.print()`) and the paid plan (real PDFs).
  │   ├── useSettings  ←→  localStorage: timething:settings:v1
  │   └── useTheme     ←→  localStorage: timething:theme
  │
- │  POST /api/pdf (with settings blob)
  ▼
  Cloudflare Worker (worker/index.ts)
  ├── GET /api/health   → {status, version}
- ├── POST /api/pdf     → ASSETS + BROWSER (optional)
- │                       ↳ launches headless Chromium, navigates to /
- │                         with ?print=1&settings=…, exports PDF
  └── * (default)       → ASSETS binding (SPA fallback via wrangler config)
 ```
 
@@ -37,7 +31,7 @@ plan (using `window.print()`) and the paid plan (real PDFs).
 
 ```
 worker/
-  index.ts             — Worker entry: static asset serving + /api/pdf
+  index.ts             — Worker entry: static asset serving + /api/health
 
 src/
   main.tsx             — React bootstrap + QueryClient + RouterProvider
@@ -68,7 +62,7 @@ src/
     tzfixes.ts    — Corrections for tz rule changes newer than the browser
     storage.ts    — localStorage JSON blob (versioned at v1)
     taglines.ts   — Header tagline pool
-    export.ts     — PDF export: server-first, print fallback
+    export.tsx    — PDF export, rendered in the browser (react-pdf)
 
 e2e/dashboard.spec.ts   — Playwright smoke tests (desktop + iPhone)
 e2e/csp.prod.ts         — CSP check against the production build
@@ -78,10 +72,9 @@ public/theme-init.js    — Pre-paint theme bootstrap (external for the CSP)
 
 ## Key Design Decisions
 
-1. **Client-first, server-optional.** The app is useful with nothing
-   deployed — open the HTML locally, it works. The Worker's only job
-   today is static hosting, with `/api/pdf` ready for when the user
-   flips on Browser Rendering.
+1. **Client-only.** The app is useful with nothing deployed. The
+   Worker's only job is static hosting plus `/api/health`; no user
+   data reaches it, which is what the privacy page promises.
 
 2. **Reference date anchors DST.** All calculations start from a
    calendar date + hour in the home zone. That pair is converted to a
@@ -123,11 +116,11 @@ public/theme-init.js    — Pre-paint theme bootstrap (external for the CSP)
    object. Migrations can bump the version key without scattering
    logic across multiple keys.
 
-7. **Two export paths, feature-detected.** The frontend calls
-   `/api/pdf` optimistically; a 501 response means the Worker doesn't
-   have the `BROWSER` binding, and the frontend falls back to a vector
-   PDF built in the browser with `@react-pdf/renderer` (lazy-loaded).
-   Users see one button regardless of plan. The download starts after
+7. **PDF export runs in the browser.** `@react-pdf/renderer`
+   (lazy-loaded) builds a vector PDF on the client. A server-side path
+   via Cloudflare Browser Rendering (`/api/pdf`) existed until v0.4.1
+   and was removed on 2026-11-26: it was never enabled, produced a 501
+   on every export, and POSTed the user's zones to the server. The download starts after
    an async render, outside the user's click, so Chrome drops it
    silently when the site's automatic-downloads permission is blocked;
    the "PDF ready" notice therefore always offers a direct download
@@ -135,8 +128,8 @@ public/theme-init.js    — Pre-paint theme bootstrap (external for the CSP)
 
 8. **Print styles are first-class.** Color-coding, row layout, and the
    DST footnotes section all use `@media print` plus a print-only
-   container. The server-rendered PDF uses the exact same CSS — it
-   navigates to the SPA with `?print=1` and renders with Chromium.
+   container, so the browser's own print dialog gives a faithful copy
+   too.
 
 ## Data Model
 
@@ -231,6 +224,3 @@ The core primitives live in [src/lib/time.ts](src/lib/time.ts):
   Could also be exposed as an on-screen panel.
 - **No multi-day view.** Single reference date today; a "next 3 days"
   view could help with recurring standups near DST changes.
-- **Browser Rendering cost.** Paid-plan dependency for server PDF is
-  documented but not automated — the user flips the binding on
-  manually when they want it.

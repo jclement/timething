@@ -1,13 +1,9 @@
 /**
  * Export — PDF download for the dashboard.
  *
- * Two paths:
- *   1. Server path (preferred when configured): POST /api/pdf, receive a
- *      headless-browser-rendered PDF. Requires Cloudflare Browser
- *      Rendering binding; feature-detected.
- *   2. Client path (default): render a real vector PDF with
- *      @react-pdf/renderer and download it. No third-party print
- *      dialog, proper text, color-coded rows, landscape letter.
+ * Renders a real vector PDF in the browser with @react-pdf/renderer
+ * (lazy-loaded) and downloads it: proper text, color-coded rows,
+ * landscape letter. Nothing is sent to the server.
  */
 
 import type { Settings } from "./storage";
@@ -33,7 +29,7 @@ export interface PdfFile {
 }
 
 /**
- * Build the PDF (server first, then client), start a download, and return
+ * Build the PDF, start a download, and return
  * the file for a fallback link. Null when the page is reloading to pick
  * up a newer deploy instead.
  */
@@ -42,26 +38,7 @@ export async function exportPdf(args: ExportArgs): Promise<PdfFile | null> {
     ...args,
     origin: args.origin ?? window.location.host,
   };
-  try {
-    const file = await tryServerPdf(withOrigin);
-    if (file) return file;
-  } catch {
-    // Ignore network failures and fall back to the client PDF.
-  }
   return clientPdf(withOrigin);
-}
-
-async function tryServerPdf(args: ExportArgs): Promise<PdfFile | null> {
-  const res = await fetch("/api/pdf", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(args),
-  });
-
-  if (res.status === 501) return null; // binding not present
-  if (!res.ok) return null;
-
-  return downloadBlob(await res.blob(), filename());
 }
 
 async function clientPdf(args: ExportArgs): Promise<PdfFile | null> {

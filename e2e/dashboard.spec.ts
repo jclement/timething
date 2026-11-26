@@ -209,6 +209,11 @@ test("validity bar references the user's chosen zone label", async ({ page }) =>
 });
 
 test("export offers a click-to-download link after the PDF is built", async ({ page }) => {
+  // Export is client-only: nothing the user entered may go to the server.
+  const apiCalls: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/")) apiCalls.push(r.url());
+  });
   await page.goto("/");
   // The automatic download can be blocked by the browser; the notice's
   // link is a direct user click and always works.
@@ -224,4 +229,5 @@ test("export offers a click-to-download link after the PDF is built", async ({ p
 
   await page.getByRole("button", { name: "Dismiss" }).click();
   await expect(link).toHaveCount(0);
+  expect(apiCalls).toEqual([]);
 });

@@ -10,7 +10,7 @@
  *   [DST footnotes (print only)]
  *
  * Everything is persisted to localStorage via useSettings. No backend
- * state unless /api/pdf is used for export.
+ * state; PDF export runs in the browser too.
  */
 
 import {

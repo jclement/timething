@@ -54,23 +54,6 @@ mise exec -- wrangler deploy
 Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your environment
 (use `fnox` locally — see [fnox.local.toml.sample](fnox.local.toml.sample)).
 
-### Optional: server-side PDF generation
-
-The `/api/pdf` endpoint uses Cloudflare's Browser Rendering API to produce a
-proper PDF with `Content-Disposition: attachment` headers. To enable:
-
-1. Upgrade to **Workers Paid** ($5/mo).
-2. Install the Puppeteer helper: `npm install @cloudflare/puppeteer`.
-3. Add to [wrangler.toml](wrangler.toml):
-   ```toml
-   browser = { binding = "BROWSER" }
-   ```
-4. Redeploy. The frontend detects the endpoint automatically (it probes with a
-   real request and falls back to `window.print()` on a 501 or error).
-
-Without this binding, the Export button still works — it just opens the native
-print dialog, which on every modern browser includes "Save as PDF".
-
 ## Development
 
 | Command | What it does |
