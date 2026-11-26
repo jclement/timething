@@ -25,12 +25,7 @@ import {
   zoneOffsetMinutes,
 } from "../lib/time";
 import type { Settings, ZoneConfig, WorkingHours } from "../lib/storage";
-import {
-  firstCityForTz,
-  humanizeIana,
-  resolveZoneName,
-  zoneAbbreviation,
-} from "../lib/timezones";
+import { firstCityForTz, humanizeIana, resolveZoneName, zoneAbbreviation } from "../lib/timezones";
 import { APP_VERSION } from "../lib/version";
 
 interface Props {
@@ -285,15 +280,10 @@ export function TimethingPdf({ settings, referenceDate, range, origin }: Props) 
   );
 
   // Derived title — user's override, else comma-joined zone names.
-  const titleText =
-    settings.title?.trim() || zones.map((z) => resolveZoneName(z)).join(", ");
+  const titleText = settings.title?.trim() || zones.map((z) => resolveZoneName(z)).join(", ");
 
   return (
-    <Document
-      title={`timething — ${titleText}`}
-      author="timething"
-      subject="Time zone comparison"
-    >
+    <Document title={`timething — ${titleText}`} author="timething" subject="Time zone comparison">
       <Page size="LETTER" orientation="landscape" style={styles.page}>
         <View style={styles.header}>
           <View>
@@ -324,18 +314,13 @@ export function TimethingPdf({ settings, referenceDate, range, origin }: Props) 
           ))}
         </View>
 
-        <PdfValidityBar
-          primaryTz={primaryTz}
-          referenceDate={referenceDate}
-          zones={zones}
-        />
+        <PdfValidityBar primaryTz={primaryTz} referenceDate={referenceDate} zones={zones} />
 
         <DstSection zones={zones} />
 
         <View style={styles.footer} fixed>
           <Text>
-            Generated at {origin ?? "timething.app"} · {APP_VERSION} ·{" "}
-            {new Date().toLocaleString()}
+            Generated at {origin ?? "timething.app"} · {APP_VERSION} · {new Date().toLocaleString()}
           </Text>
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
@@ -479,7 +464,9 @@ function PdfValidityBar({
           ? `Valid from ${fromStr}.`
           : "";
 
-  const next_tz = next ? resolveZoneName(zones.find((z) => z.tz === next.tz) ?? { tz: next.tz }) : null;
+  const next_tz = next
+    ? resolveZoneName(zones.find((z) => z.tz === next.tz) ?? { tz: next.tz })
+    : null;
   const direction = next
     ? next.transition.deltaMinutes > 0
       ? "springs forward"

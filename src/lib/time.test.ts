@@ -122,10 +122,7 @@ describe("instantFromHomeHour DST correctness", () => {
     for (let h = 3; h < 24; h++) {
       const instant = instantFromHomeHour(tz, date, h);
       const cell = cellInZone(instant, tz);
-      expect(
-        cell.hour,
-        `home hour ${h} should render as ${h} in the primary zone`,
-      ).toBe(h);
+      expect(cell.hour, `home hour ${h} should render as ${h} in the primary zone`).toBe(h);
     }
   });
 
@@ -233,12 +230,7 @@ describe("dateline day-offset chips", () => {
   it("Kiribati +14 vs Niue -11: 25-hour gap across dateline", () => {
     // Kiritimati +14. Niue -11. That's a 25h offset; noon Kiribati on
     // 2026-06-15 = 22:00 UTC 2026-06-14 → Niue 11:00 on 2026-06-14.
-    const { dayOffset } = computeDayOffset(
-      "Pacific/Kiritimati",
-      "Pacific/Niue",
-      "2026-06-15",
-      12,
-    );
+    const { dayOffset } = computeDayOffset("Pacific/Kiritimati", "Pacific/Niue", "2026-06-15", 12);
     expect(dayOffset).toBe(-1);
   });
 });
@@ -247,15 +239,8 @@ describe("computeOverlapHours edge cases", () => {
   it("wrap-around working hours (night shift) participates correctly", () => {
     // Primary = LA, with a 22-6 night-shift zone in LA itself. The
     // home-hour should be inside that window for 0..5 and 22..23.
-    const zones = [
-      { tz: "America/Los_Angeles", workingHours: { start: 22, end: 6 } },
-    ];
-    const overlap = computeOverlapHours(
-      "America/Los_Angeles",
-      zones,
-      "2026-06-15",
-      [0, 24],
-    );
+    const zones = [{ tz: "America/Los_Angeles", workingHours: { start: 22, end: 6 } }];
+    const overlap = computeOverlapHours("America/Los_Angeles", zones, "2026-06-15", [0, 24]);
     for (let h = 0; h < 24; h++) {
       const expected = h >= 22 || h < 6;
       expect(overlap.has(h), `hour ${h}`).toBe(expected);
@@ -263,15 +248,8 @@ describe("computeOverlapHours edge cases", () => {
   });
 
   it("single zone: every hour in its working window is an overlap", () => {
-    const zones = [
-      { tz: "America/Los_Angeles", workingHours: { start: 8, end: 17 } },
-    ];
-    const overlap = computeOverlapHours(
-      "America/Los_Angeles",
-      zones,
-      "2026-06-15",
-      [0, 24],
-    );
+    const zones = [{ tz: "America/Los_Angeles", workingHours: { start: 8, end: 17 } }];
+    const overlap = computeOverlapHours("America/Los_Angeles", zones, "2026-06-15", [0, 24]);
     expect([...overlap].sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 
@@ -288,12 +266,7 @@ describe("computeOverlapHours edge cases", () => {
       { tz: "America/Los_Angeles", workingHours: { start: 8, end: 17 } },
       { tz: "America/Edmonton", workingHours: { start: 8, end: 17 } },
     ];
-    const overlap = computeOverlapHours(
-      "America/Los_Angeles",
-      zones,
-      "2026-03-08",
-      [0, 24],
-    );
+    const overlap = computeOverlapHours("America/Los_Angeles", zones, "2026-03-08", [0, 24]);
     expect([...overlap].sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
   });
 });
@@ -379,9 +352,7 @@ describe("computeOverlapHours", () => {
   });
 
   it("honors the provided range window", () => {
-    const zones = [
-      { tz: "America/Los_Angeles", workingHours: { start: 0, end: 24 } },
-    ];
+    const zones = [{ tz: "America/Los_Angeles", workingHours: { start: 0, end: 24 } }];
     // With a zone that's "working 24/7", every hour in the range is overlap.
     const result = computeOverlapHours("America/Los_Angeles", zones, "2026-06-15", [9, 12]);
     expect([...result].sort((a, b) => a - b)).toEqual([9, 10, 11]);

@@ -107,19 +107,13 @@ export function MobileGrid({
 
   const grid = useMemo(
     () =>
-      zones.map((zone) =>
-        hours.map((h) => computeDayOffset(primaryTz, zone.tz, referenceDate, h)),
-      ),
+      zones.map((zone) => hours.map((h) => computeDayOffset(primaryTz, zone.tz, referenceDate, h))),
     [zones, hours, primaryTz, referenceDate],
   );
 
   return (
     <div className="bg-surface border border-app rounded-md shadow-sm overflow-x-auto">
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-      >
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={zoneIds} strategy={horizontalListSortingStrategy}>
           <div className="flex border-b border-app-strong bg-surface-alt sticky top-0 z-10">
             {zones.map((zone, i) => (
@@ -248,8 +242,9 @@ function ColumnHeader({ zone, color, refInstant, onEdit, dragHandle }: ColumnHea
 }
 
 function SortableColumnHeader(props: Omit<ColumnHeaderProps, "dragHandle">) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: props.zone.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.zone.id,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),

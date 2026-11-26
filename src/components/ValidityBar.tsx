@@ -54,10 +54,7 @@ export function ValidityBar({ primaryTz, referenceDate, zones }: Props) {
 
   const tzList = useMemo(() => zones.map((z) => z.tz), [zones]);
 
-  const next = useMemo(
-    () => earliestTransitionAcross(tzList, refInstant),
-    [tzList, refInstant],
-  );
+  const next = useMemo(() => earliestTransitionAcross(tzList, refInstant), [tzList, refInstant]);
   const prev = useMemo(
     () => latestPreviousTransitionAcross(tzList, refInstant),
     [tzList, refInstant],
@@ -93,9 +90,8 @@ export function ValidityBar({ primaryTz, referenceDate, zones }: Props) {
         <div className="mt-0.5">
           {next ? (
             <>
-              Next: {nameOf(next.tz)}{" "}
-              {describeTransition(next.transition)} on {fmt(next.transition.after)}
-              .
+              Next: {nameOf(next.tz)} {describeTransition(next.transition)} on{" "}
+              {fmt(next.transition.after)}.
             </>
           ) : (
             <>No further DST changes across these zones.</>

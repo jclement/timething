@@ -114,9 +114,7 @@ describe("zoneAbbreviation (reference-date-aware)", () => {
 
 describe("resolveZoneName", () => {
   it("prefers an explicit homeLabelOverride", () => {
-    expect(resolveZoneName({ tz: "America/Edmonton", label: "Calgary" }, "Jeff")).toBe(
-      "Jeff",
-    );
+    expect(resolveZoneName({ tz: "America/Edmonton", label: "Calgary" }, "Jeff")).toBe("Jeff");
   });
 
   it("falls back to zone label when no override", () => {

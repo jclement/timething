@@ -30,9 +30,7 @@ test("renders the default zone + toolbar on first load", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Export PDF/i })).toBeVisible();
 
   // The placeholder search is always rendered.
-  await expect(
-    page.getByPlaceholder(/Add a city, country, or time zone/i),
-  ).toBeVisible();
+  await expect(page.getByPlaceholder(/Add a city, country, or time zone/i)).toBeVisible();
 });
 
 test("adding a zone via the search box appends a new row", async ({ page }) => {
@@ -48,9 +46,7 @@ test("adding a zone via the search box appends a new row", async ({ page }) => {
   await expect(page.getByText("Riyadh", { exact: false }).first()).toBeVisible();
 
   // The placeholder search is still present for adding the next zone.
-  await expect(
-    page.getByPlaceholder(/Add a city, country, or time zone/i),
-  ).toBeVisible();
+  await expect(page.getByPlaceholder(/Add a city, country, or time zone/i)).toBeVisible();
 });
 
 test("settings persist across reload", async ({ page }) => {

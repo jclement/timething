@@ -40,10 +40,7 @@ export function TopBar({ children, title, variant = "app" }: Props) {
         </Link>
 
         {variant === "subpage" && (
-          <Link
-            to="/"
-            className="text-xs text-subtle hover:text-body hover:underline"
-          >
+          <Link to="/" className="text-xs text-subtle hover:text-body hover:underline">
             <LinkIcon className="inline w-3 h-3 mr-0.5" />
             Back to app
           </Link>

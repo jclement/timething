@@ -12,12 +12,7 @@
  * close. We just manage the draft state + render the fields.
  */
 
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  DialogTitle,
-} from "@headlessui/react";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Clock, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { WorkingHours, ZoneConfig } from "../lib/storage";
@@ -92,9 +87,7 @@ export function ZoneEditor({ open, zone, canRemove, onSave, onCancel, onRemove }
           className="bg-surface border border-app rounded-lg shadow-xl w-full max-w-md flex flex-col max-h-full duration-150 ease-out data-[closed]:opacity-0 data-[closed]:scale-95"
         >
           <header className="flex-shrink-0 flex items-center justify-between px-5 py-3 border-b border-app">
-            <DialogTitle className="text-sm font-semibold text-heading">
-              Edit zone
-            </DialogTitle>
+            <DialogTitle className="text-sm font-semibold text-heading">Edit zone</DialogTitle>
             <button
               type="button"
               onClick={onCancel}
@@ -125,16 +118,12 @@ export function ZoneEditor({ open, zone, canRemove, onSave, onCancel, onRemove }
                 onChange={(e) => setLabel(e.target.value)}
                 className="w-full h-10 px-2.5 border border-app rounded bg-surface text-base text-heading outline-none focus:ring-2 focus:ring-[var(--color-focus)] focus:border-[var(--color-focus)]"
               />
-              <p className="text-[11px] text-muted mt-1">
-                Leave blank to use the city name.
-              </p>
+              <p className="text-[11px] text-muted mt-1">Leave blank to use the city name.</p>
             </div>
 
             {/* Time zone */}
             <div>
-              <label className="block text-xs font-medium text-subtle mb-1">
-                Time zone
-              </label>
+              <label className="block text-xs font-medium text-subtle mb-1">Time zone</label>
               <div className="mb-1.5 text-xs text-body">
                 Current: <span className="font-mono">{tz}</span>{" "}
                 <span className="text-muted">· {tzDisplay}</span>
@@ -148,9 +137,7 @@ export function ZoneEditor({ open, zone, canRemove, onSave, onCancel, onRemove }
 
             {/* Working hours */}
             <div>
-              <label className="block text-xs font-medium text-subtle mb-1">
-                Working hours
-              </label>
+              <label className="block text-xs font-medium text-subtle mb-1">Working hours</label>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-muted flex-shrink-0" />
                 <HourInput

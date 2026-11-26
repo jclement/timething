@@ -8,12 +8,7 @@
  * up the search + onSelect semantics.
  */
 
-import {
-  Combobox,
-  ComboboxInput,
-  ComboboxOption,
-  ComboboxOptions,
-} from "@headlessui/react";
+import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
 import { Plus, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { searchZones, type SearchHit } from "../lib/timezones";
@@ -50,11 +45,7 @@ export function ZoneSearch({
   };
 
   return (
-    <Combobox<SearchHit | null>
-      value={null}
-      onChange={handleChange}
-      immediate
-    >
+    <Combobox<SearchHit | null> value={null} onChange={handleChange} immediate>
       <div className="relative w-full">
         <div className="flex items-center gap-2 px-3 h-11 bg-surface border border-dashed border-app-strong rounded-md focus-within:border-solid focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-focus)]/30 transition">
           <LeadIcon className="w-4 h-4 text-muted flex-shrink-0" />

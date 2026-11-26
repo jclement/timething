@@ -81,7 +81,12 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultSettings();
     const parsed = JSON.parse(raw) as Partial<Settings>;
-    if (!parsed || parsed.version !== 2 || !Array.isArray(parsed.zones) || parsed.zones.length === 0) {
+    if (
+      !parsed ||
+      parsed.version !== 2 ||
+      !Array.isArray(parsed.zones) ||
+      parsed.zones.length === 0
+    ) {
       return defaultSettings();
     }
     return { ...defaultSettings(), ...(parsed as Settings), version: 2 };

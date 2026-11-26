@@ -17,8 +17,9 @@ type BaseProps = ComponentProps<typeof ZoneRow>;
 
 /** ZoneRow wrapped in dnd-kit's useSortable, with a grip-icon drag handle. */
 export function SortableZoneRow(props: Omit<BaseProps, "dragHandle">) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: props.zone.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.zone.id,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),

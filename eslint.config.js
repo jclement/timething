@@ -29,4 +29,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // TanStack file routes export only `Route` and keep their components
+    // local; the router plugin handles HMR for them, so this rule only
+    // produces noise here.
+    files: ["src/routes/**/*.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
 );

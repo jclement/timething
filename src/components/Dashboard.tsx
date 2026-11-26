@@ -63,8 +63,7 @@ export function Dashboard() {
   const [exporting, setExporting] = useState(false);
 
   const rangeKey = settings.rangeKey ?? "waking";
-  const setRangeKey = (k: "work" | "waking" | "full") =>
-    update((s) => ({ ...s, rangeKey: k }));
+  const setRangeKey = (k: "work" | "waking" | "full") => update((s) => ({ ...s, rangeKey: k }));
   const range = RANGE_PRESETS.find((r) => r.key === rangeKey)!.range;
 
   // When the primary (first) zone changes, re-anchor the reference date
@@ -171,9 +170,7 @@ export function Dashboard() {
   const dndAnnouncements = useMemo(
     () => ({
       onDragStart({ active }: { active: { id: string | number } }) {
-        const name = resolveZoneName(
-          settings.zones.find((z) => z.id === active.id) ?? { tz: "" },
-        );
+        const name = resolveZoneName(settings.zones.find((z) => z.id === active.id) ?? { tz: "" });
         return `Picked up zone ${name}. Use arrow keys to move.`;
       },
       onDragOver({
@@ -189,18 +186,20 @@ export function Dashboard() {
         if (from < 0 || to < 0) return undefined;
         return `Moving to position ${to + 1} of ${settings.zones.length}.`;
       },
-      onDragEnd({ active, over }: { active: { id: string | number }; over: { id: string | number } | null }) {
-        const name = resolveZoneName(
-          settings.zones.find((z) => z.id === active.id) ?? { tz: "" },
-        );
+      onDragEnd({
+        active,
+        over,
+      }: {
+        active: { id: string | number };
+        over: { id: string | number } | null;
+      }) {
+        const name = resolveZoneName(settings.zones.find((z) => z.id === active.id) ?? { tz: "" });
         if (!over) return `Dropped ${name} in its original position.`;
         const to = settings.zones.findIndex((z) => z.id === over.id);
         return `Dropped ${name} at position ${to + 1}.`;
       },
       onDragCancel({ active }: { active: { id: string | number } }) {
-        const name = resolveZoneName(
-          settings.zones.find((z) => z.id === active.id) ?? { tz: "" },
-        );
+        const name = resolveZoneName(settings.zones.find((z) => z.id === active.id) ?? { tz: "" });
         return `Cancelled dragging ${name}.`;
       },
     }),
@@ -268,9 +267,7 @@ export function Dashboard() {
                   use24h={settings.use24h}
                   highlightedHomeHour={highlightedHour}
                   onHighlightHour={setHighlightedHour}
-                  onRemove={
-                    settings.zones.length > 1 ? () => removeZone(zone.id) : undefined
-                  }
+                  onRemove={settings.zones.length > 1 ? () => removeZone(zone.id) : undefined}
                   onEdit={() => setEditingId(zone.id)}
                   onRename={(label) => renameZone(zone.id, label)}
                   range={range}
@@ -292,9 +289,7 @@ export function Dashboard() {
             highlightedHour={highlightedHour}
             onHighlightHour={setHighlightedHour}
             onEdit={(id) => setEditingId(id)}
-            onReorder={(from, to) =>
-              update((s) => ({ ...s, zones: arrayMove(s.zones, from, to) }))
-            }
+            onReorder={(from, to) => update((s) => ({ ...s, zones: arrayMove(s.zones, from, to) }))}
             overlapHours={overlapHours}
           />
         </div>
@@ -484,59 +479,51 @@ function FirstRunHelp() {
         Welcome — add a second zone to get started.
       </h2>
       <p className="text-xs text-muted mb-3">
-        Type below: a city (Houston), a country (Saudi Arabia), an abbreviation (CST),
-        or an IANA name (Pacific/Auckland).
+        Type below: a city (Houston), a country (Saudi Arabia), an abbreviation (CST), or an IANA
+        name (Pacific/Auckland).
       </p>
       <ul className="text-xs text-body space-y-1.5 list-disc pl-5">
         {/* Desktop variant */}
         <li className="hidden md:list-item">
-          Click the{" "}
-          <Pencil className="inline w-3 h-3 align-[-1px] mx-0.5" />
-          <span className="font-medium">pencil</span> on a zone row to change the time
-          zone, rename it, or set per-zone working hours. Click a name directly to
-          rename it inline — "Jeff" instead of "Calgary".
+          Click the <Pencil className="inline w-3 h-3 align-[-1px] mx-0.5" />
+          <span className="font-medium">pencil</span> on a zone row to change the time zone, rename
+          it, or set per-zone working hours. Click a name directly to rename it inline — "Jeff"
+          instead of "Calgary".
         </li>
         <li className="hidden md:list-item">
-          Drag the <span className="font-medium">grip handle</span> on the left to
-          reorder rows. The top row drives the hour axis.
+          Drag the <span className="font-medium">grip handle</span> on the left to reorder rows. The
+          top row drives the hour axis.
         </li>
 
         {/* Mobile variant */}
         <li className="md:hidden">
-          Tap any <span className="font-medium">column header</span> to edit that zone —
-          change the time zone, rename it, set working hours, or remove it. Drag the
-          grip inside the header to reorder columns.
+          Tap any <span className="font-medium">column header</span> to edit that zone — change the
+          time zone, rename it, set working hours, or remove it. Drag the grip inside the header to
+          reorder columns.
         </li>
 
         <li>
-          Working hours get a tint in each zone's own color; hours when everyone is
-          available get a darker tint.
+          Working hours get a tint in each zone's own color; hours when everyone is available get a
+          darker tint.
         </li>
         <li>Click any hour cell to highlight that time across every zone.</li>
         <li>
-          Your whole view lives in the URL — copy it from the address bar and send
-          it to a colleague; they'll see the same grid.
+          Your whole view lives in the URL — copy it from the address bar and send it to a
+          colleague; they'll see the same grid.
         </li>
         <li>
-          <span className="font-medium">Export PDF</span> gives you a landscape
-          printout to tape next to your monitor. Just remember DST will nudge the
-          whole thing multiple times a year — the exact number depends on the
-          zones you track, because the US, Europe, and the southern hemisphere
-          don't change on the same day. The PDF (and the app) show a "valid
-          through" date that tracks the next transition across all your zones.
+          <span className="font-medium">Export PDF</span> gives you a landscape printout to tape
+          next to your monitor. Just remember DST will nudge the whole thing multiple times a year —
+          the exact number depends on the zones you track, because the US, Europe, and the southern
+          hemisphere don't change on the same day. The PDF (and the app) show a "valid through" date
+          that tracks the next transition across all your zones.
         </li>
       </ul>
     </div>
   );
 }
 
-function PrintHeader({
-  primaryTz,
-  referenceDate,
-}: {
-  primaryTz: string;
-  referenceDate: string;
-}) {
+function PrintHeader({ primaryTz, referenceDate }: { primaryTz: string; referenceDate: string }) {
   const city = firstCityForTz(primaryTz);
   return (
     <div className="print-only text-[#111827] mb-2">
@@ -554,4 +541,3 @@ function PrintHeader({
     </div>
   );
 }
-
