@@ -1,0 +1,9 @@
+# Security headers for static assets served by Workers Static Assets.
+# The Worker's own /api/* responses set theirs in worker/index.ts.
+# No CSP yet: the PWA service worker and inline theme styles need a
+# careful policy, and a wrong one breaks the app silently.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
